@@ -6,7 +6,6 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("defaultEncoding") private var defaultEncoding = "gbk"
     @AppStorage("excludeMacData") private var excludeMacData = true
-    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @State private var defaultMessage: String?
     @State private var quickLookMessage: String?
 
@@ -80,7 +79,7 @@ struct SettingsView: View {
                 }
                 HStack(spacing: 10) {
                     Button("检查更新") {
-                        model.checkForUpdates(manual: true)
+                        model.checkForUpdates()
                     }
                     .disabled(model.isCheckingForUpdates || model.isInstallingUpdate)
                     if model.isCheckingForUpdates {
@@ -94,8 +93,9 @@ struct SettingsView: View {
                             .lineLimit(1)
                     }
                 }
-                Toggle("启动后自动检查更新", isOn: $autoCheckUpdates)
-                    .tint(Palette.accentDeep)
+                Text("不会在后台自动检查。发现新版本后会再询问是否下载安装。")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.tertiary)
             }
         }
         .formStyle(.grouped)

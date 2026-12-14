@@ -46,10 +46,10 @@
 - **在 MacPick 主窗口里选中任意文件按空格**，也会用系统 Quick Look 直接预览该文件（PDF、图片、文本等），不用先解压到桌面。
 - 选中行使用系统强调色绘制；窗口失焦时退回系统灰底深色文字，不会出现灰底白字看不清的情况。
 
-### 自动更新
-- 启动后每天检查一次；也可在 **设置 › 关于** 点“检查更新”，或菜单 **MacPick › 检查更新…**。
+### 手动检查更新
+- **不会在后台自动检查**。要更新时到 **设置 › 关于** 点“检查更新”，或菜单 **MacPick › 检查更新…**。
 - 更新源是 GitHub Releases 的 `latest.json`：`https://github.com/sweet-lemon-n/MacPick/releases/latest/download/latest.json`。
-- 点“下载并安装”后：下载 zip → 校验 SHA-256 和 Ed25519 签名 → 解压替换 `MacPick.app` → 重新注册 Quick Look 扩展并重启访达 → 自动重开新版。公钥内置在 App 里，签名私钥不进仓库；任何一步失败都会停止并提示改用手动下载。
+- 发现新版本后会先弹窗确认；点“下载并安装”才继续：下载 zip → 校验 SHA-256 和 Ed25519 签名 → 解压替换 `MacPick.app` → 重新注册 Quick Look 扩展并重启访达 → 自动重开新版。公钥内置在 App 里，签名私钥不进仓库；任何一步失败都会停止并提示改用手动下载。
 - App 不在可写位置（例如还直接从 DMG 运行）或没有写入权限时，会提示到发布页手动下载。
 
 ### 体积
@@ -70,7 +70,7 @@ open /Applications/MacPick.app
 
 ### 另一台 Mac
 - 需要 Apple Silicon（arm64）+ macOS 14 或更高。
-- 在本机构建后，把 `dist/MacPick.app` 拷到另一台 Mac 的“应用程序”文件夹；或运行 `./scripts/build.sh` 后分发 `dist/MacPick-1.0.5.zip`。
+- 在本机构建后，把 `dist/MacPick.app` 拷到另一台 Mac 的“应用程序”文件夹；或运行 `./scripts/build.sh` 后分发 `dist/MacPick-1.0.6.zip`。
 - 首次启动若提示无法验证：右键 MacPick → **打开**。
 
 ### 访达里提示“找不到此内容的有效扩展”
@@ -104,10 +104,10 @@ open /Applications/MacPick.app
 在拥有签名私钥的机器上运行：
 
 ```bash
-./scripts/release.sh 1.0.5 "本次更新说明"
+./scripts/release.sh 1.0.6 "本次更新说明"
 ```
 
-脚本会：改两个 Info.plist 的版本号 → 构建 → 计算 zip 的 SHA-256 → 用 Ed25519 私钥签名 → 生成 `dist/latest.json` → 提交并打 `v1.0.5` tag → 推送 → `gh release create` 上传 zip 和 `latest.json` 并设为 Latest。
+脚本会：改两个 Info.plist 的版本号 → 构建 → 计算 zip 的 SHA-256 → 用 Ed25519 私钥签名 → 生成 `dist/latest.json` → 提交并打 `v1.0.6` tag → 推送 → `gh release create` 上传 zip 和 `latest.json` 并设为 Latest。
 
 首次配置签名密钥（只做一次）：
 

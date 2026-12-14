@@ -94,7 +94,6 @@ final class AppModel: ObservableObject {
     private var loadGeneration = 0
     private weak var window: NSWindow?
     private let recentKey = "recentArchives"
-    private var updateTimer: Timer?
 
     var visibleItems: [ArchiveEntry] {
         guard let session else { return [] }
@@ -459,62 +458,33 @@ final class AppModel: ObservableObject {
 
     // MARK: - Updates
 
-    func startAutomaticUpdateChecks() {
-        updateTimer?.invalidate()
-        let timer = Timer(timeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.checkForUpdatesIfDue()
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        updateTimer = timer
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-            self?.checkForUpdatesIfDue()
-        }
-    }
-
-    func checkForUpdatesIfDue() {
-        let defaults = UserDefaults.standard
-        if defaults.object(forKey: "autoCheckUpdates") as? Bool == false { return }
-        let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
-        guard Date().timeIntervalSince(last) >= 24 * 60 * 60 else { return }
-        checkForUpdates(manual: false)
-    }
-
-    func checkForUpdates(manual: Bool) {
+    /// Updates are checked only when the user asks. Nothing runs at launch.
+    func checkForUpdates() {
         guard !isCheckingForUpdates, !isInstallingUpdate else { return }
         isCheckingForUpdates = true
-        if manual { updateStatusMessage = "正在检查更新…" }
+        updateStatusMessage = "正在检查更新…"
         Task { [weak self] in
             do {
                 let manifest = try await UpdateChecker.fetchLatest()
                 guard let self else { return }
                 self.isCheckingForUpdates = false
-                UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
                 if UpdateChecker.isNewer(manifest.version, than: UpdateChecker.currentVersion) {
                     self.updateStatusMessage = "发现新版本 \(manifest.version)"
-                    if manual || UserDefaults.standard.string(forKey: "skippedUpdateVersion") != manifest.version {
-                        self.updateManifest = manifest
-                    }
-                } else if manual {
-                    self.updateStatusMessage = "已是最新版本"
+                    self.updateManifest = manifest
                 } else {
-                    self.updateStatusMessage = nil
+                    self.updateStatusMessage = "已是最新版本"
                 }
             } catch {
                 guard let self else { return }
                 self.isCheckingForUpdates = false
-                if manual {
-                    self.updateStatusMessage = "检查更新失败：\(error.localizedDescription)"
-                }
+                self.updateStatusMessage = "检查更新失败：\(error.localizedDescription)"
             }
         }
     }
 
     func postponeUpdate(_ manifest: UpdateManifest) {
-        UserDefaults.standard.set(manifest.version, forKey: "skippedUpdateVersion")
         updateManifest = nil
-        updateStatusMessage = "已跳过 \(manifest.version)"
+        updateStatusMessage = nil
     }
 
     func installUpdate(_ manifest: UpdateManifest) {
@@ -537,7 +507,7 @@ final class AppModel: ObservableObject {
                 self.isInstallingUpdate = false
                 self.isLoading = false
                 self.updateStatusMessage = "更新失败"
-                self.presentError(error, title: "自动更新失败")
+                self.presentError(error, title: "更新失败")
             }
         }
     }
