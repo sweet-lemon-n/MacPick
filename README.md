@@ -73,6 +73,24 @@ open /Applications/MacPick.app
 - 在本机构建后，把 `dist/MacPick.app` 拷到另一台 Mac 的“应用程序”文件夹；或运行 `./scripts/build.sh` 后分发 `dist/MacPick-1.0.6.zip`。
 - 首次启动若提示无法验证：右键 MacPick → **打开**。
 
+### 从 1.0.0 / 1.0.1 升级
+1.0.0 / 1.0.1 里没有更新检查的代码，所以只能手动升级一次：
+
+1. 到 [Releases](https://github.com/sweet-lemon-n/MacPick/releases/latest) 下载 `MacPick-1.0.6.zip`，解压后把 `MacPick.app` 拖进“应用程序”并替换旧版。
+2. 打开 MacPick → 设置 → 关于，确认版本已经是 1.0.6。
+3. 设置 → 快速查看 → 修复快速查看（重新注册扩展并重启访达）。
+4. 以后要升级：设置 → 关于 → 检查更新；有新版弹窗后再点“下载并安装”。
+
+或者用终端一条命令替换 `/Applications` 里的旧版：
+
+```bash
+cd /tmp && curl -L -o MacPick-1.0.6.zip https://github.com/sweet-lemon-n/MacPick/releases/download/v1.0.6/MacPick-1.0.6.zip \
+  && rm -rf MacPick-new && ditto -x -k MacPick-1.0.6.zip MacPick-new \
+  && rm -rf /Applications/MacPick.app && cp -R MacPick-new/MacPick.app /Applications/ \
+  && xattr -dr com.apple.quarantine /Applications/MacPick.app \
+  && open /Applications/MacPick.app
+```
+
 ### 访达里提示“找不到此内容的有效扩展”
 微信、企业微信等 App 收到的压缩包位于它们自己的沙盒容器里；另外，MacPick 更新或重新签名后，访达可能还缓存着旧的快速查看扩展。两种情况下都可能出现：
 
