@@ -70,7 +70,7 @@ open /Applications/MacPick.app
 
 ### 另一台 Mac
 - 需要 Apple Silicon（arm64）+ macOS 14 或更高。
-- 在本机构建后，把 `dist/MacPick.app` 拷到另一台 Mac 的“应用程序”文件夹；或运行 `./scripts/build.sh` 后分发 `dist/MacPick-1.0.4.zip`。
+- 在本机构建后，把 `dist/MacPick.app` 拷到另一台 Mac 的“应用程序”文件夹；或运行 `./scripts/build.sh` 后分发 `dist/MacPick-1.0.5.zip`。
 - 首次启动若提示无法验证：右键 MacPick → **打开**。
 
 ### 访达里提示“找不到此内容的有效扩展”
@@ -104,10 +104,10 @@ open /Applications/MacPick.app
 在拥有签名私钥的机器上运行：
 
 ```bash
-./scripts/release.sh 1.0.4 "本次更新说明"
+./scripts/release.sh 1.0.5 "本次更新说明"
 ```
 
-脚本会：改两个 Info.plist 的版本号 → 构建 → 计算 zip 的 SHA-256 → 用 Ed25519 私钥签名 → 生成 `dist/latest.json` → 提交并打 `v1.0.4` tag → 推送 → `gh release create` 上传 zip 和 `latest.json` 并设为 Latest。
+脚本会：改两个 Info.plist 的版本号 → 构建 → 计算 zip 的 SHA-256 → 用 Ed25519 私钥签名 → 生成 `dist/latest.json` → 提交并打 `v1.0.5` tag → 推送 → `gh release create` 上传 zip 和 `latest.json` 并设为 Latest。
 
 首次配置签名密钥（只做一次）：
 
