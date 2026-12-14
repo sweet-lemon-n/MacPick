@@ -86,7 +86,13 @@ enum UpdateChecker {
     }
 
     static func fetchLatest() async throws -> UpdateManifest {
-        var request = URLRequest(url: feedURL, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 20)
+        // GitHub caches the "latest" redirect for a few minutes after a release.
+        // A changing query string keeps the redirect fresh.
+        let stamp = Int(Date().timeIntervalSince1970)
+        guard let freshURL = URL(string: feedURL.absoluteString + "?t=\(stamp)") else {
+            throw UpdateCheckError.badManifest
+        }
+        var request = URLRequest(url: freshURL, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 20)
         request.setValue("MacPick/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
