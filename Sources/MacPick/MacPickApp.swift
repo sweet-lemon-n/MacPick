@@ -22,6 +22,9 @@ struct MacPickApp: App {
                 Button("压缩文件…") { appDelegate.model.chooseFilesToCompress() }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
             }
+            CommandGroup(after: .appInfo) {
+                Button("检查更新…") { appDelegate.model.checkForUpdates(manual: true) }
+            }
             CommandMenu("压缩包") {
                 Button("解压全部…") { appDelegate.model.chooseExtractAll() }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
@@ -71,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.tabbingMode = .preferred
         }
         model.refreshRecents()
+        model.startAutomaticUpdateChecks()
         finishedLaunching = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             NSApp.activate(ignoringOtherApps: true)

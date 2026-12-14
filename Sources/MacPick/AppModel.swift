@@ -86,10 +86,15 @@ final class AppModel: ObservableObject {
     @Published var compressionDraft: CompressionDraft?
     @Published var statusMessage: String?
     @Published var sidebarVisible = true
+    @Published var updateManifest: UpdateManifest?
+    @Published var updateStatusMessage: String?
+    @Published var isCheckingForUpdates = false
+    @Published var isInstallingUpdate = false
 
     private var loadGeneration = 0
     private weak var window: NSWindow?
     private let recentKey = "recentArchives"
+    private var updateTimer: Timer?
 
     var visibleItems: [ArchiveEntry] {
         guard let session else { return [] }
@@ -450,6 +455,91 @@ final class AppModel: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(entry.name, forType: .string)
         statusMessage = "已复制文件名"
+    }
+
+    // MARK: - Updates
+
+    func startAutomaticUpdateChecks() {
+        updateTimer?.invalidate()
+        let timer = Timer(timeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.checkForUpdatesIfDue()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        updateTimer = timer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            self?.checkForUpdatesIfDue()
+        }
+    }
+
+    func checkForUpdatesIfDue() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: "autoCheckUpdates") as? Bool == false { return }
+        let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+        guard Date().timeIntervalSince(last) >= 24 * 60 * 60 else { return }
+        checkForUpdates(manual: false)
+    }
+
+    func checkForUpdates(manual: Bool) {
+        guard !isCheckingForUpdates, !isInstallingUpdate else { return }
+        isCheckingForUpdates = true
+        if manual { updateStatusMessage = "正在检查更新…" }
+        Task { [weak self] in
+            do {
+                let manifest = try await UpdateChecker.fetchLatest()
+                guard let self else { return }
+                self.isCheckingForUpdates = false
+                UserDefaults.standard.set(Date(), forKey: "lastUpdateCheck")
+                if UpdateChecker.isNewer(manifest.version, than: UpdateChecker.currentVersion) {
+                    self.updateStatusMessage = "发现新版本 \(manifest.version)"
+                    if manual || UserDefaults.standard.string(forKey: "skippedUpdateVersion") != manifest.version {
+                        self.updateManifest = manifest
+                    }
+                } else if manual {
+                    self.updateStatusMessage = "已是最新版本"
+                } else {
+                    self.updateStatusMessage = nil
+                }
+            } catch {
+                guard let self else { return }
+                self.isCheckingForUpdates = false
+                if manual {
+                    self.updateStatusMessage = "检查更新失败：\(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    func postponeUpdate(_ manifest: UpdateManifest) {
+        UserDefaults.standard.set(manifest.version, forKey: "skippedUpdateVersion")
+        updateManifest = nil
+        updateStatusMessage = "已跳过 \(manifest.version)"
+    }
+
+    func installUpdate(_ manifest: UpdateManifest) {
+        guard !isInstallingUpdate else { return }
+        isInstallingUpdate = true
+        updateManifest = nil
+        isLoading = true
+        busyMessage = "正在下载更新 \(manifest.version)…"
+        Task { [weak self] in
+            do {
+                let prepared = try await UpdateChecker.downloadAndPrepare(manifest)
+                guard let self else { return }
+                self.busyMessage = "正在安装更新 \(manifest.version)…"
+                try UpdateChecker.install(prepared)
+                self.isInstallingUpdate = false
+                self.isLoading = false
+                NSApp.terminate(nil)
+            } catch {
+                guard let self else { return }
+                self.isInstallingUpdate = false
+                self.isLoading = false
+                self.updateStatusMessage = "更新失败"
+                self.presentError(error, title: "自动更新失败")
+            }
+        }
     }
 
     func updateWindowTitle() {

@@ -3,8 +3,10 @@ import MacPickCore
 import AppKit
 
 struct SettingsView: View {
+    @EnvironmentObject private var model: AppModel
     @AppStorage("defaultEncoding") private var defaultEncoding = "gbk"
     @AppStorage("excludeMacData") private var excludeMacData = true
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @State private var defaultMessage: String?
     @State private var quickLookMessage: String?
 
@@ -76,6 +78,24 @@ struct SettingsView: View {
                     Text("版本 \(appVersion)")
                         .foregroundStyle(.secondary)
                 }
+                HStack(spacing: 10) {
+                    Button("检查更新") {
+                        model.checkForUpdates(manual: true)
+                    }
+                    .disabled(model.isCheckingForUpdates || model.isInstallingUpdate)
+                    if model.isCheckingForUpdates {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    if let message = model.updateStatusMessage {
+                        Text(message)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Toggle("启动后自动检查更新", isOn: $autoCheckUpdates)
+                    .tint(Palette.accentDeep)
             }
         }
         .formStyle(.grouped)

@@ -51,6 +51,10 @@ struct RootView: View {
             CompressSheet(draft: draft)
                 .environmentObject(model)
         }
+        .sheet(item: $model.updateManifest) { manifest in
+            UpdateSheet(manifest: manifest)
+                .environmentObject(model)
+        }
         .onChange(of: model.session?.url.path) { _, _ in
             model.updateWindowTitle()
         }
