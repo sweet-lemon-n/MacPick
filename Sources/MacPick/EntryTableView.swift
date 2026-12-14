@@ -408,7 +408,7 @@ final class EntryNSTableView: NSTableView, QLPreviewPanelDataSource, QLPreviewPa
 
     override func keyDown(with event: NSEvent) {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            .subtracting(.function)
+            .subtracting([.function, .capsLock, .numericPad])
         // Space: preview the selected entry with the system Quick Look panel.
         if event.keyCode == 49, modifiers.isEmpty, selectedRow >= 0 {
             onSpace?()
